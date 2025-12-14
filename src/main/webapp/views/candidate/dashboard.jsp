@@ -1,0 +1,88 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Espace Candidat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="#">JobBoard Candidat</a>
+        <div class="d-flex align-items-center">
+            <span class="text-white me-3">Bonjour, ${candidate.prenom}</span>
+            <a href="${pageContext.request.contextPath}/logout" class="btn btn-sm btn-light text-primary">Déconnexion</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <c:if test="${param.msg == 'updated'}">
+        <div class="alert alert-success alert-dismissible fade show">
+            Profil mis à jour avec succès !
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </c:if>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="list-group shadow-sm">
+                <a href="${pageContext.request.contextPath}/candidate/dashboard" class="list-group-item list-group-item-action active">
+                    <i class="bi bi-person-circle"></i> Mon Profil
+                </a>
+                <a href="${pageContext.request.contextPath}/candidate/offers" class="list-group-item list-group-item-action">
+                    <i class="bi bi-briefcase"></i> Offres d'emploi
+                </a>
+                <a href="${pageContext.request.contextPath}/candidate/profile" class="list-group-item list-group-item-action">
+                    <i class="bi bi-pencil-square"></i> Modifier mon CV
+                </a>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="card-title text-primary">${candidate.prenom} ${candidate.nom}</h3>
+                        <span class="badge bg-secondary">${candidate.titreProfil != null ? candidate.titreProfil : 'Titre non défini'}</span>
+                    </div>
+                    
+                    <h5 class="text-muted border-bottom pb-2">Mes Compétences</h5>
+                    <div class="mb-3">
+                        <c:forEach items="${candidate.skills}" var="skill">
+                            <span class="badge rounded-pill bg-info text-dark me-1">${skill}</span>
+                        </c:forEach>
+                        <c:if test="${empty candidate.skills}">
+                            <p class="text-muted small">Aucune compétence ajoutée.</p>
+                        </c:if>
+                    </div>
+
+                    <h5 class="text-muted border-bottom pb-2">Mon CV</h5>
+					<div class="p-3 bg-light rounded">
+					    <c:if test="${not empty candidate.cvData}">
+					        <p><strong>Fichier :</strong> ${candidate.cvFileName}</p>
+					        <a href="${pageContext.request.contextPath}/candidate/downloadCV" class="btn btn-danger btn-sm" target="_blank">
+					            <i class="bi bi-file-earmark-pdf"></i> Télécharger mon CV
+					        </a>
+					    </c:if>
+					    <c:if test="${empty candidate.cvData}">
+					        <p class="text-muted">Aucun CV uploadé.</p>
+					        <a href="${pageContext.request.contextPath}/candidate/profile" class="btn btn-sm btn-outline-primary">Ajouter un CV</a>
+					    </c:if>
+					</div>
+                    
+                    <div class="text-end">
+                        <a href="${pageContext.request.contextPath}/candidate/profile" class="btn btn-outline-primary">Mettre à jour mon profil</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
