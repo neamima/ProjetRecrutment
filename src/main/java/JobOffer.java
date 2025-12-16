@@ -2,6 +2,7 @@
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.List;
+import java.time.LocalDateTime;
 @Entity
 @Table(name = "job_offers")
 public class JobOffer {
@@ -15,6 +16,7 @@ public class JobOffer {
     private String typeContrat; // CDI, CDD, Freelance
     private String lieu;
     private String salaire;
+    private LocalDateTime dateCreation;
     
     @ManyToOne
     @JoinColumn(name = "entreprise_id")
@@ -23,6 +25,11 @@ public class JobOffer {
     // Compétences requises pour calculer le Matching Score
     @ElementCollection
     private List<String> requiredSkills; 
+    
+    @PrePersist
+    protected void onCreate() {
+        dateCreation = LocalDateTime.now();
+    }
 
     // Getters et Setters
     public Long getId() { 
@@ -73,4 +80,10 @@ public class JobOffer {
     public void setRequiredSkills(List<String> requiredSkills) { 
     	this.requiredSkills = requiredSkills;
     } 
+    public void setDateCreation(LocalDateTime dateCreation) {
+    	this.dateCreation = dateCreation;
+    }
+    public LocalDateTime getDateCreation() {
+    	return dateCreation;
+    }
 }

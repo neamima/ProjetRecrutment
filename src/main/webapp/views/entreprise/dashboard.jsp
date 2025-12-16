@@ -37,9 +37,9 @@
                     <a href="${pageContext.request.contextPath}/entreprise/offer/create" class="list-group-item list-group-item-action">
                         <i class="bi bi-plus-circle"></i> Publier une offre
                     </a>
-                    <a href="${pageContext.request.contextPath}/entreprise/search" class="list-group-item list-group-item-action">
+                    <!-- <a href="${pageContext.request.contextPath}/entreprise/search" class="list-group-item list-group-item-action">
                         <i class="bi bi-search"></i> Chercher des profils
-                    </a>
+                    </a> -->
                 </div>
             </div>
         </div>
@@ -84,7 +84,7 @@
 						        <tr>
 						            <td>
 						                <strong>${offer.titre}</strong><br>
-						                <small class="text-muted">Publié le : (Ajouter date si dispo)</small>
+						                <small class="text-muted">Publié le : ${offer.dateCreation }</small>
 						            </td>
 						            <td><span class="badge bg-info text-dark">${offer.typeContrat}</span></td>
 						            <td>${offer.lieu}</td>

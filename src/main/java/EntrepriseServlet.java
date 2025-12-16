@@ -171,6 +171,29 @@ public class EntrepriseServlet extends HttpServlet {
                 } catch (NumberFormatException e) {
                     response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=invalid_id");
                 }
+            }else if(path.equals("/application/status")) {
+            	// --- CHANGER LE STATUT D'UNE CANDIDATURE ---
+                Long appId = Long.parseLong(request.getParameter("appId"));
+                String newStatus = request.getParameter("status"); // "ACCEPTED" ou "REJECTED"
+                
+                // Récupérer l'application
+                Application app = em.find(Application.class, appId);
+                
+                // SÉCURITÉ : Vérifier que l'offre liée à la candidature appartient bien à l'entreprise connectée
+                if (app != null && app.getOffer().getEntreprise().getId().equals(user.getId())) {
+                    
+                    app.setStatus(newStatus);
+                    
+                    // Optionnel : Ajouter une date de réponse ou un commentaire
+                    
+                    em.merge(app);
+                    em.getTransaction().commit();
+                    
+                    // Redirection vers la liste des candidats de cette offre
+                    response.sendRedirect(request.getContextPath() + "/entreprise/offer/candidates?id=" + app.getOffer().getId() + "&msg=status_updated");
+                } else {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=unauthorized");
+                }
             } else {
                     response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=error");
             }

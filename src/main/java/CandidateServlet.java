@@ -90,6 +90,12 @@ public class CandidateServlet extends HttpServlet {
             request.setAttribute("candidate", candidate);
 
             if (path == null || path.equals("/dashboard")) {
+            	List<Application> myApplications = em.createQuery(
+            	        "SELECT a FROM Application a WHERE a.candidate.id = :id ORDER BY a.dateCandidature DESC", Application.class)
+            	        .setParameter("id", user.getId())
+            	        .getResultList();
+            	    
+            	request.setAttribute("myApplications", myApplications);
                 request.getRequestDispatcher("/views/candidate/dashboard.jsp").forward(request, response);
             } else if (path.equals("/profile")) {
                 request.getRequestDispatcher("/views/candidate/profile.jsp").forward(request, response);

@@ -74,11 +74,66 @@
 					    </c:if>
 					</div>
                     
-                    <div class="text-end">
+                	<div class="text-end">
                         <a href="${pageContext.request.contextPath}/candidate/profile" class="btn btn-outline-primary">Mettre à jour mon profil</a>
                     </div>
                 </div>
+                
             </div>
+            <div class="card shadow-sm mt-4">
+				    <div class="card-header bg-white">
+				        <h5 class="mb-0">Mes Candidatures</h5>
+				    </div>
+				    <div class="card-body p-0">
+				        <table class="table table-hover mb-0">
+				            <thead class="table-light">
+				                <tr>
+				                    <th>Offre</th>
+				                    <th>Entreprise</th>
+				                    <th>Date</th>
+				                    <th>Statut</th>
+				                </tr>
+				            </thead>
+				            <tbody>
+				                <c:forEach items="${myApplications}" var="app">
+				                    <tr>
+				                        <td><strong>${app.offer.titre}</strong></td>
+				                        <td>${app.offer.entreprise.nomEntreprise}</td>
+				                        <td>${app.dateCandidature}</td> <td>
+				                            <c:choose>
+				                                <c:when test="${app.status == 'ACCEPTED'}">
+				                                    <span class="badge bg-success">
+				                                        <i class="bi bi-check-circle"></i> Retenu
+				                                    </span>
+				                                </c:when>
+				                                <c:when test="${app.status == 'REJECTED'}">
+				                                    <span class="badge bg-danger">
+				                                        <i class="bi bi-x-circle"></i> Non retenu
+				                                    </span>
+				                                </c:when>
+				                                <c:otherwise>
+				                                    <span class="badge bg-warning text-dark">
+				                                        <i class="bi bi-hourglass-split"></i> En attente
+				                                    </span>
+				                                </c:otherwise>
+				                            </c:choose>
+				                        </td>
+				                    </tr>
+				                </c:forEach>
+				                <c:if test="${empty myApplications}">
+				                    <tr>
+				                        <td colspan="4" class="text-center text-muted py-3">
+				                            Vous n'avez pas encore postulé à des offres.
+				                            <br>
+				                            <a href="${pageContext.request.contextPath}/candidate/offers" class="btn btn-primary btn-sm mt-2">Voir les offres</a>
+				                        </td>
+				                    </tr>
+				                </c:if>
+				            </tbody>
+				        </table>
+				    </div>
+				
+                	</div>
         </div>
     </div>
 </div>

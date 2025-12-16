@@ -31,7 +31,8 @@ public class Application {
     }
 
     // Getters et Setters
-    
+    public void setId(Long id) { this.id= id; }
+    public Long getId() { return id; }
     public void setCandidate(Candidate c) { this.candidate = c; }
     public Candidate getCandidate() { return candidate; }
     public void setOffer(JobOffer o) { this.offer = o; }

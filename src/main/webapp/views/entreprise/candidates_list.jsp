@@ -23,6 +23,7 @@
                         <th>Candidat</th>
                         <th>Titre</th>
                         <th>Date</th>
+                        <th>Statut Actuel</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -44,10 +45,44 @@
                             </td>
                             <td>${app.candidate.prenom} ${app.candidate.nom}</td>
                             <td>${app.candidate.titreProfil}</td>
-                            <td>${app.dateCandidature}</td> <td>
-                                <a href="${pageContext.request.contextPath}/candidate/downloadCV?id=${app.candidate.id}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                    Voir CV
-                                </a>
+                            <td>${app.dateCandidature}</td>
+                            <td>
+							    <c:choose>
+							        <c:when test="${app.status == 'ACCEPTED'}">
+							            <span class="badge bg-success">Accepté</span>
+							        </c:when>
+							        <c:when test="${app.status == 'REJECTED'}">
+							            <span class="badge bg-danger">Refusé</span>
+							        </c:when>
+							        <c:otherwise>
+							            <span class="badge bg-warning text-dark">En attente</span>
+							        </c:otherwise>
+							    </c:choose>
+							</td>
+                            <td>
+	                            <div class="d-flex gap-2">
+	                                <a href="${pageContext.request.contextPath}/candidate/downloadCV?id=${app.candidate.id}" target="_blank" class="btn btn-sm btn-outline-primary">
+	                                    Voir CV
+	                                </a>
+	                                <c:if test="${app.status == 'PENDING'}">
+							            <form action="${pageContext.request.contextPath}/entreprise/application/status" method="post">
+							                <input type="hidden" name="appId" value="${app.id}">
+							                <input type="hidden" name="status" value="ACCEPTED">
+							                <button type="submit" class="btn btn-sm btn-success" title="Accepter le candidat" onclick="return confirm('Confirmer le recrutement ?');">
+							                    <i class="bi bi-check-lg">Accepter le candidat</i>
+							                </button>
+							            </form>
+							
+							            <form action="${pageContext.request.contextPath}/entreprise/application/status" method="post">
+							                <input type="hidden" name="appId" value="${app.id}">
+							                <input type="hidden" name="status" value="REJECTED">
+							                <button type="submit" class="btn btn-sm btn-danger" title="Refuser le candidat" onclick="return confirm('Refuser cette candidature ?');">
+							                    <i class="bi bi-x-lg">Refuser le candidat</i>
+							                </button>
+							            </form>
+							            
+							        </c:if>
+	                            </div>
                             </td>
                         </tr>
                     </c:forEach>
