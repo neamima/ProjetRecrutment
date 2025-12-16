@@ -2,6 +2,7 @@
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.List;
+import java.util.ArrayList;
 
 
 @Entity
@@ -18,6 +19,9 @@ public class Candidate extends User {
     private byte[] cvData; 
     
     private String cvFileName; // Pour garder le nom original (ex: "CV_Jean.pdf")
+    
+    @OneToMany(mappedBy = "candidate", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    private List<CandidateDocument> documents = new ArrayList<>();
     // Liste de compétences pour le Matching Score
     @ElementCollection
     @CollectionTable(name = "candidate_skills", joinColumns = @JoinColumn(name = "candidate_id"))
@@ -48,7 +52,7 @@ public class Candidate extends User {
     public void setTitreProfil(String titreProfil) {
         this.titreProfil = titreProfil;
     }
-
+    
     public byte[] getCvData() { 
     	return cvData; 
     }
@@ -63,11 +67,29 @@ public class Candidate extends User {
     	this.cvFileName = cvFileName; 
     }
 
+    public List<CandidateDocument> getDocuments() {
+        return documents;
+    }
+
+    public void setDocuments(List<CandidateDocument> documents) {
+        this.documents = documents;
+    }
+
     public List<String> getSkills() {
         return skills;
     }
 
     public void setSkills(List<String> skills) {
         this.skills = skills;
+    }
+    
+    public void addDocument(CandidateDocument doc) {
+        documents.add(doc);
+        doc.setCandidate(this);
+    }
+    
+    public void removeDocument(CandidateDocument doc) {
+        documents.remove(doc);
+        doc.setCandidate(null);
     }
 }

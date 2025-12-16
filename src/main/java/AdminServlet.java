@@ -124,6 +124,18 @@ public class AdminServlet extends HttpServlet {
                 if (userToActivate != null) {
                     userToActivate.setIsActive(true); // On active le compte
                     em.merge(userToActivate);
+                    new Thread(() -> {
+                        // On récupère le nom selon le rôle pour personnaliser le mail
+                        String name = "Utilisateur";
+                        if (userToActivate instanceof Candidate) {
+                            name = ((Candidate) userToActivate).getPrenom();
+                        } else if (userToActivate instanceof Entreprise) {
+                            name = ((Entreprise) userToActivate).getNomEntreprise();
+                        }
+                        
+                        // Appel du service
+                        EmailService.sendActivationEmail(userToActivate.getEmail(), name);
+                    }).start();
                     em.getTransaction().commit();
                     response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=activated");
                 } else {

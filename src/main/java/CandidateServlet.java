@@ -79,6 +79,27 @@ public class CandidateServlet extends HttpServlet {
                     response.sendRedirect(request.getContextPath() + "/login");
                 }
                 return; // IMPORTANT : On arrête l'exécution ici pour ne pas charger les vues JSP
+            }  else if ("/document/download".equals(path)) {
+                // --- TÉLÉCHARGER UN DOCUMENT SUPPLÉMENTAIRE ---
+                Long docId = Long.parseLong(request.getParameter("id"));
+                CandidateDocument doc = em.find(CandidateDocument.class, docId);
+
+                if (doc != null) {
+                    // SÉCURITÉ : Qui a le droit de voir ce document ?
+                    // 1. Le candidat propriétaire
+                    boolean isOwner = (user.getRole() == Role.CANDIDATE && doc.getCandidate().getId().equals(user.getId()));
+                    // 2. N'importe quel Recruteur ou Admin
+                    boolean isRecruiter = (user.getRole() == Role.ENTREPRISE || user.getRole() == Role.ADMIN);
+
+                    if (isOwner || isRecruiter) {
+                        response.setContentType("application/pdf"); // Ou détectez le mime type si vous voulez
+                        response.setHeader("Content-Disposition", "inline; filename=\"" + doc.getFileName() + "\"");
+                        response.getOutputStream().write(doc.getFileData());
+                        return; // Stop
+                    }
+                }
+                response.getWriter().println("Accès refusé ou fichier introuvable.");
+                return;
             }
             // ---------------------------------------------------
 
@@ -167,6 +188,48 @@ public class CandidateServlet extends HttpServlet {
                 session.setAttribute("user", candidate); 
 
                 response.sendRedirect(request.getContextPath() + "/candidate/dashboard?msg=updated");
+            } else if (path.equals("/document/add")) {
+                // --- AJOUTER UN DOCUMENT (Max 5) ---
+                em.getTransaction().begin();
+                Candidate candidate = em.find(Candidate.class, user.getId());
+                
+                // Vérification de la limite
+                if (candidate.getDocuments().size() >= 5) {
+                    response.sendRedirect(request.getContextPath() + "/candidate/profile?error=max_limit");
+                } else {
+                    Part filePart = request.getPart("docFile");
+                    if (filePart != null && filePart.getSize() > 0) {
+                        try (InputStream inputStream = filePart.getInputStream()) {
+                            byte[] fileBytes = inputStream.readAllBytes();
+                            String fileName = filePart.getSubmittedFileName();
+                            
+                            CandidateDocument doc = new CandidateDocument(fileName, fileBytes, candidate);
+                            candidate.addDocument(doc); // Met à jour la relation
+                            
+                            em.persist(doc);
+                            em.getTransaction().commit();
+                            response.sendRedirect(request.getContextPath() + "/candidate/profile?msg=doc_added");
+                        }
+                    } else {
+                        response.sendRedirect(request.getContextPath() + "/candidate/profile?error=no_file");
+                    }
+                }
+                if (em.getTransaction().isActive()) em.getTransaction().commit();
+
+            } else if (path.equals("/document/delete")) {
+                // --- SUPPRIMER UN DOCUMENT ---
+                Long docId = Long.parseLong(request.getParameter("docId"));
+                em.getTransaction().begin();
+                CandidateDocument doc = em.find(CandidateDocument.class, docId);
+                
+                // Sécurité : On ne supprime que si le doc appartient au user connecté
+                if (doc != null && doc.getCandidate().getId().equals(user.getId())) {
+                    Candidate candidate = doc.getCandidate();
+                    candidate.removeDocument(doc); // Important pour JPA
+                    em.remove(doc);
+                    em.getTransaction().commit();
+                }
+                response.sendRedirect(request.getContextPath() + "/candidate/profile?msg=doc_deleted");
             }
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
