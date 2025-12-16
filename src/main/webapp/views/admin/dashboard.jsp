@@ -77,6 +77,7 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
+                                <th>État</th>
                                 <th>Nom Complet</th>
                                 <th>Titre</th>
                                 <th>Email</th>
@@ -87,18 +88,40 @@
                             <c:forEach items="${candidates}" var="c">
                                 <tr>
                                     <td>#${c.id}</td>
+                                    <td>
+						                <c:choose>
+						                    <c:when test="${c.isActive}">
+						                        <span class="badge bg-success">Actif</span>
+						                    </c:when>
+						                    <c:otherwise>
+						                        <span class="badge bg-warning text-dark">En attente</span>
+						                    </c:otherwise>
+						                </c:choose>
+						            </td>
                                     <td>${c.prenom} ${c.nom}</td>
                                     <td>${c.titreProfil}</td>
                                     <td>${c.email}</td>
                                     <td>
-                                        <form action="${pageContext.request.contextPath}/admin/user/delete" method="post" 
-                                              onsubmit="return confirm('Supprimer ce candidat et toutes ses données ?');">
-                                            <input type="hidden" name="id" value="${c.id}">
-                                            <button type="submit" class="btn btn-sm btn-danger">
-                                                <i class="bi bi-trash"></i> Supprimer
-                                            </button>
-                                        </form>
-                                    </td>
+						                <div class="btn-group">
+						                    
+						                    <c:if test="${!c.isActive}">
+						                        <form action="${pageContext.request.contextPath}/admin/user/activate" method="post" style="display:inline;">
+						                            <input type="hidden" name="id" value="${c.id}">
+						                            <button type="submit" class="btn btn-sm btn-success" title="Approuver l'utilisateur">
+						                                <i class="bi bi-check-lg"></i> Valider
+						                            </button>
+						                        </form>
+						                    </c:if>
+						
+						                    <form action="${pageContext.request.contextPath}/admin/user/delete" method="post" 
+						                          onsubmit="return confirm('Supprimer ce compte ?');" style="display:inline;">
+						                        <input type="hidden" name="id" value="${c.id}">
+						                        <button type="submit" class="btn btn-sm btn-outline-danger ms-1">
+						                            <i class="bi bi-trash"></i>
+						                        </button>
+						                    </form>
+						                </div>
+						            </td>
                                 </tr>
                             </c:forEach>
                         </tbody>

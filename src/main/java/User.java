@@ -18,6 +18,9 @@ public class User implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private Role role; // ADMIN, CANDIDATE, ENTREPRISE
+    
+    @Column(columnDefinition = "boolean default false")
+    private boolean isActive = false;
 
     // --- CONSTRUCTEURS ---
 
@@ -71,6 +74,8 @@ public class User implements Serializable {
     public String toString() {
         return "User{id=" + id + ", email='" + email + "', role=" + role + "}";
     }
+    public boolean getIsActive() { return isActive; }
+    public void setIsActive(boolean isActive) { this.isActive = isActive; }
 }
 
 // Vous pouvez laisser l'enum ici ou le mettre dans un fichier Role.java séparé

@@ -114,6 +114,21 @@ public class AdminServlet extends HttpServlet {
                 } else {
                     response.sendRedirect(request.getContextPath() + "/admin/dashboard?error=notfound");
                 }
+            } else if (path.equals("/user/activate")) {
+                // --- ACTIVATION D'UN COMPTE ---
+                Long userId = Long.parseLong(request.getParameter("id"));
+                
+                em.getTransaction().begin();
+                User userToActivate = em.find(User.class, userId);
+                
+                if (userToActivate != null) {
+                    userToActivate.setIsActive(true); // On active le compte
+                    em.merge(userToActivate);
+                    em.getTransaction().commit();
+                    response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=activated");
+                } else {
+                    response.sendRedirect(request.getContextPath() + "/admin/dashboard?error=error");
+                }
             }
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();

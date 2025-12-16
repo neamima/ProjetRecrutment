@@ -151,6 +151,17 @@ public class EntrepriseServlet extends HttpServlet {
                     // Vérification de sécurité : l'offre appartient bien à l'entreprise connectée
                     if (offer != null && offer.getEntreprise().getId().equals(user.getId())) {
                         
+                    	List<Application> apps = em.createQuery("SELECT a FROM Application a WHERE a.offer.id = :offerId", Application.class)
+                                .setParameter("offerId", id)
+                                .getResultList();
+
+					     // 2. Créer une notification pour chaque candidat
+					     for (Application app : apps) {
+					         String msg = "L'offre '" + offer.getTitre() + "' à laquelle vous aviez postulé n'est plus disponible (Supprimée par le recruteur).";
+					         Notification notif = new Notification(app.getCandidate(), msg);
+					         em.persist(notif);
+					     }
+                    	
                         // ÉTAPE 1 : Supprimer d'abord toutes les candidatures liées à cette offre
                         // On utilise executeUpdate() pour une suppression de masse
                         int deletedApps = em.createQuery("DELETE FROM Application a WHERE a.offer.id = :offerId")
@@ -187,6 +198,12 @@ public class EntrepriseServlet extends HttpServlet {
                     // Optionnel : Ajouter une date de réponse ou un commentaire
                     
                     em.merge(app);
+                    String msg = "Votre candidature pour le poste '" + app.getOffer().getTitre() + 
+                            "' a été mise à jour : " + (newStatus.equals("ACCEPTED") ? "ACCEPTÉE ✅" : "REFUSÉE ❌");
+
+                    Notification notif = new Notification(app.getCandidate(), msg);
+                    em.persist(notif);
+                    
                     em.getTransaction().commit();
                     
                     // Redirection vers la liste des candidats de cette offre

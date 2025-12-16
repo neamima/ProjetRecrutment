@@ -120,6 +120,13 @@ public class AuthServlet extends HttpServlet {
                               .getSingleResult();
 
                     if (user != null && user.getPassword().equals(password)) {
+                    	if (!user.getIsActive() && user.getRole() != Role.ADMIN) {
+                            // On bloque l'accès, sauf pour l'Admin qui est toujours actif
+                            request.setAttribute("error", "Votre compte est en attente de validation par un administrateur.");
+                            request.getRequestDispatcher("/login.jsp").forward(request, response);
+                            return;
+                        }
+                    	
                         HttpSession session = request.getSession();
                         session.setAttribute("user", user);
                         

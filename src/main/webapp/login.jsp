@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html>
 <head>
@@ -13,7 +14,11 @@
             <div class="card shadow">
                 <div class="card-body">
                     <h3 class="text-center mb-4">Connexion</h3>
-                    
+                    <c:if test="${not empty error}">
+                        <div class="alert alert-danger" role="alert">
+                            ${error}
+                        </div>
+                    </c:if>
                     <form action="${pageContext.request.contextPath}/login" method="post">
                         <div class="mb-3">
                             <label class="form-label">Email</label>

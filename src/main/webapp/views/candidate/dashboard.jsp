@@ -12,9 +12,62 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
     <div class="container">
         <a class="navbar-brand" href="#">JobBoard Candidat</a>
-        <div class="d-flex align-items-center">
-            <span class="text-white me-3">Bonjour, ${candidate.prenom}</span>
-            <a href="${pageContext.request.contextPath}/logout" class="btn btn-sm btn-light text-primary">Déconnexion</a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                
+                <li class="nav-item dropdown me-3">
+                    <a class="nav-link position-relative" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell-fill" style="font-size: 1.2rem; color: white;"></i>
+                        
+                        <c:if test="${not empty notifications}">
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                                ${notifications.size()}
+                            </span>
+                        </c:if>
+                    </a>
+
+                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="notifDropdown" style="width: 350px; max-height: 400px; overflow-y: auto;">
+                        <li><h6 class="dropdown-header">Vos Notifications</h6></li>
+                        
+                        <c:forEach items="${notifications}" var="notif">
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <div class="d-flex align-items-start">
+                                        <div class="me-2 mt-1">
+                                            <c:choose>
+                                                <c:when test="${notif.message.contains('ACCEPTÉE')}"><i class="bi bi-check-circle-fill text-success"></i></c:when>
+                                                <c:when test="${notif.message.contains('REFUSÉE')}"><i class="bi bi-x-circle-fill text-danger"></i></c:when>
+                                                <c:when test="${notif.message.contains('supprimée')}"><i class="bi bi-trash-fill text-warning"></i></c:when>
+                                                <c:otherwise><i class="bi bi-info-circle-fill text-primary"></i></c:otherwise>
+                                            </c:choose>
+                                        </div>
+                                        <div>
+                                            <p class="mb-0 text-wrap" style="font-size: 0.9rem; line-height: 1.2;">${notif.message}</p>
+                                            <small class="text-muted" style="font-size: 0.75rem;">${notif.dateCreation}</small>
+                                        </div>
+                                    </div>
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                        </c:forEach>
+
+                        <c:if test="${empty notifications}">
+                            <li class="text-center p-3 text-muted">
+                                <small>Aucune nouvelle notification</small>
+                            </li>
+                        </c:if>
+                    </ul>
+                </li>
+                <li class="nav-item d-flex align-items-center">
+                    <span class="text-white me-3">Bonjour, ${candidate.prenom}</span>
+                    <a href="${pageContext.request.contextPath}/logout" class="btn btn-sm btn-light text-primary fw-bold">Déconnexion</a>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>
