@@ -40,4 +40,10 @@ public class Application {
     public Double getMatchingScore() { return matchingScore; }
     public void setStatus(String status) { this.status = status; }
     public String getStatus() { return status; }
+    public void setDateCandidature(LocalDateTime dateCandidature) {
+    	this.dateCandidature = dateCandidature;
+    }
+    public LocalDateTime getDateCandidature() {
+    	return dateCandidature;
+    }
 }

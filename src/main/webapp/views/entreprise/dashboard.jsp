@@ -78,26 +78,47 @@
                                 <th>Actions</th>
                             </tr>
                         </thead>
+                      
                         <tbody>
-                            <c:forEach items="${offers}" var="offer">
-                                <tr>
-                                    <td><strong>${offer.titre}</strong></td>
-                                    <td><span class="badge bg-info text-dark">${offer.typeContrat}</span></td>
-                                    <td>${offer.lieu}</td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-secondary">Voir</button>
-                                        <button class="btn btn-sm btn-outline-danger">Fermer</button>
-                                    </td>
-                                </tr>
-                            </c:forEach>
-                            <c:if test="${empty offers}">
-                                <tr>
-                                    <td colspan="4" class="text-center py-4 text-muted">
-                                        Aucune offre publiée pour le moment.
-                                    </td>
-                                </tr>
-                            </c:if>
-                        </tbody>
+						    <c:forEach items="${offers}" var="offer">
+						        <tr>
+						            <td>
+						                <strong>${offer.titre}</strong><br>
+						                <small class="text-muted">Publié le : (Ajouter date si dispo)</small>
+						            </td>
+						            <td><span class="badge bg-info text-dark">${offer.typeContrat}</span></td>
+						            <td>${offer.lieu}</td>
+						            <td>
+						                <div class="btn-group" role="group">
+						                    <a href="${pageContext.request.contextPath}/entreprise/offer/candidates?id=${offer.id}" 
+						                       class="btn btn-sm btn-primary" title="Voir les candidatures">
+						                       <i class="bi bi-people"></i> Candidats
+						                    </a>
+						
+						                    <a href="${pageContext.request.contextPath}/entreprise/offer/edit?id=${offer.id}" 
+						                       class="btn btn-sm btn-outline-secondary" title="Modifier">
+						                       <i class="bi bi-pencil"></i>
+						                    </a>
+						
+						                    <form action="${pageContext.request.contextPath}/entreprise/offer/delete" method="post" style="display:inline;"
+						                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette offre ? Cette action est irréversible.');">
+						                        <input type="hidden" name="id" value="${offer.id}">
+						                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+						                            <i class="bi bi-trash"></i>
+						                        </button>
+						                    </form>
+						                </div>
+						            </td>
+						        </tr>
+						    </c:forEach>
+						    <c:if test="${empty offers}">
+						        <tr>
+						            <td colspan="4" class="text-center py-4 text-muted">
+						                Aucune offre publiée pour le moment.
+						            </td>
+						        </tr>
+						    </c:if>
+						</tbody>
                     </table>
                 </div>
             </div>

@@ -37,7 +37,7 @@ public class CandidateServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         User user = (session != null) ? (User) session.getAttribute("user") : null;
 
-        if (user == null || user.getRole() != Role.CANDIDATE) {
+        if (user == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
@@ -46,21 +46,47 @@ public class CandidateServlet extends HttpServlet {
         EntityManager em = emf.createEntityManager();
 
         try {
-            Candidate candidate = em.find(Candidate.class, user.getId());
+            
 
             // --- NOUVELLE FONCTIONNALITÉ : TÉLÉCHARGER LE CV ---
             if ("/downloadCV".equals(path)) {
-                if (candidate.getCvData() != null) {
-                    response.setContentType("application/pdf");
-                    response.setHeader("Content-Disposition", "inline; filename=\"" + candidate.getCvFileName() + "\"");
-                    response.getOutputStream().write(candidate.getCvData());
-                } else {
-                    response.getWriter().println("Aucun CV trouvé.");
+                Long targetId = null;
+
+                // Cas A : Une Entreprise regarde le CV d'un candidat (via ?id=...)
+                String idParam = request.getParameter("id");
+                if (idParam != null && user.getRole() == Role.ENTREPRISE) {
+                    targetId = Long.parseLong(idParam);
                 }
-                return; // On arrête l'exécution ici pour ne pas envoyer de JSP
+                // Cas B : Le Candidat regarde son propre CV
+                else if (user.getRole() == Role.CANDIDATE) {
+                    targetId = user.getId();
+                }
+
+                if (targetId != null) {
+                    Candidate targetCandidate = em.find(Candidate.class, targetId);
+                    
+                    if (targetCandidate != null && targetCandidate.getCvData() != null) {
+                         // On force le téléchargement/affichage du PDF
+                         response.setContentType("application/pdf");
+                         // "inline" permet d'afficher dans le navigateur. Mettez "attachment" pour forcer le téléchargement.
+                         response.setHeader("Content-Disposition", "inline; filename=\"" + targetCandidate.getCvFileName() + "\"");
+                         response.getOutputStream().write(targetCandidate.getCvData());
+                    } else {
+                         response.getWriter().println("Aucun CV trouvé pour ce candidat.");
+                    }
+                } else {
+                    // Accès interdit (ex: un candidat qui essaie de voir le CV d'un autre)
+                    response.sendRedirect(request.getContextPath() + "/login");
+                }
+                return; // IMPORTANT : On arrête l'exécution ici pour ne pas charger les vues JSP
             }
             // ---------------------------------------------------
 
+            if (user.getRole() != Role.CANDIDATE) {
+                response.sendRedirect(request.getContextPath() + "/login");
+                return;
+            }
+            Candidate candidate = em.find(Candidate.class, user.getId());
             request.setAttribute("candidate", candidate);
 
             if (path == null || path.equals("/dashboard")) {
@@ -69,7 +95,12 @@ public class CandidateServlet extends HttpServlet {
                 request.getRequestDispatcher("/views/candidate/profile.jsp").forward(request, response);
             } else if (path.equals("/offers")) {
                 List<JobOffer> offers = em.createQuery("SELECT j FROM JobOffer j", JobOffer.class).getResultList();
+                List<Long> appliedOfferIds = em.createQuery(
+                        "SELECT a.offer.id FROM Application a WHERE a.candidate.id = :candidateId", Long.class)
+                        .setParameter("candidateId", user.getId())
+                        .getResultList();
                 request.setAttribute("offers", offers);
+                request.setAttribute("appliedOfferIds", appliedOfferIds);
                 request.getRequestDispatcher("/views/candidate/offers_list.jsp").forward(request, response);
             }
         } finally {
@@ -119,6 +150,7 @@ public class CandidateServlet extends HttpServlet {
                     List<String> skillsList = new ArrayList<>(Arrays.asList(skillsStr.split("\\s*,\\s*")));
                     candidate.setSkills(skillsList);
                 }
+                MatchingService.updateCandidateScores(em, candidate.getId());
 
                 em.merge(candidate);
                 em.getTransaction().commit();

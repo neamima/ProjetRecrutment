@@ -124,10 +124,11 @@ public class AuthServlet extends HttpServlet {
                         session.setAttribute("user", user);
                         
                         if (user.getRole() == Role.CANDIDATE) {
-                            // Redirection vers Servlet (pas JSP direct)
                             response.sendRedirect(request.getContextPath() + "/candidate/dashboard");
-                        } else {
+                        } else if (user.getRole() == Role.ENTREPRISE) { // Ajoutez le "else if"
                             response.sendRedirect(request.getContextPath() + "/entreprise/dashboard");
+                        } else if (user.getRole() == Role.ADMIN) { // Ajoutez ce bloc pour l'Admin
+                            response.sendRedirect(request.getContextPath() + "/admin/dashboard");
                         }
                     } else {
                         request.setAttribute("error", "Email/Mot de passe incorrect");

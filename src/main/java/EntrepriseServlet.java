@@ -1,5 +1,4 @@
 import jakarta.persistence.EntityManager;
-
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import jakarta.servlet.ServletException;
@@ -11,6 +10,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 @WebServlet(name = "EntrepriseServlet", urlPatterns = {"/entreprise/*"})
 public class EntrepriseServlet extends HttpServlet {
@@ -22,15 +22,22 @@ public class EntrepriseServlet extends HttpServlet {
         emf = Persistence.createEntityManagerFactory("recrutementPU");
     }
 
+    // Méthode utilitaire pour vérifier la session
+    private User getAuthenticatedEntreprise(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        User user = (session != null) ? (User) session.getAttribute("user") : null;
+        if (user != null && user.getRole() == Role.ENTREPRISE) {
+            return user;
+        }
+        return null;
+    }
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // 1. VÉRIFICATION DE SÉCURITÉ
-        HttpSession session = request.getSession(false);
-        User user = (session != null) ? (User) session.getAttribute("user") : null;
-
-        if (user == null || user.getRole() != Role.ENTREPRISE) {
+        User user = getAuthenticatedEntreprise(request);
+        if (user == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
@@ -39,33 +46,55 @@ public class EntrepriseServlet extends HttpServlet {
         EntityManager em = emf.createEntityManager();
 
         try {
-            // 2. ROUTAGE DES VUES
             if (path == null || path.equals("/dashboard")) {
-                // Charger quelques stats ou les dernières offres pour le dashboard
+                // --- DASHBOARD ---
                 Entreprise entreprise = em.find(Entreprise.class, user.getId());
                 request.setAttribute("entreprise", entreprise);
                 
-                // Récupérer les offres de cette entreprise
                 List<JobOffer> offers = em.createQuery("SELECT j FROM JobOffer j WHERE j.entreprise.id = :id", JobOffer.class)
                                           .setParameter("id", entreprise.getId())
                                           .getResultList();
-                
                 List<Application> applications =  em.createQuery("SELECT A FROM Application A JOIN JobOffer O ON A.offer.id = O.id WHERE O.entreprise.id = :id",
-                									Application.class).setParameter("id", entreprise.getId())
-                        							.getResultList();
-                
+						Application.class).setParameter("id", entreprise.getId())
+						.getResultList();
                 request.setAttribute("offers", offers);
                 request.setAttribute("applications", applications);
-
                 request.getRequestDispatcher("/views/entreprise/dashboard.jsp").forward(request, response);
 
             } else if (path.equals("/offer/create")) {
-                // Afficher le formulaire de création
+                // --- FORMULAIRE CRÉATION ---
                 request.getRequestDispatcher("/views/entreprise/offer_form.jsp").forward(request, response);
 
-            } else if (path.equals("/search")) {
-                // Page de recherche de candidats (optionnel pour l'instant)
-                request.getRequestDispatcher("/views/entreprise/search.jsp").forward(request, response);
+            } else if (path.equals("/offer/edit")) {
+                // --- FORMULAIRE ÉDITION ---
+                Long id = Long.parseLong(request.getParameter("id"));
+                JobOffer offer = em.find(JobOffer.class, id);
+                
+                // Sécurité : Vérifier que l'offre appartient bien à l'entreprise connectée
+                if (offer != null && offer.getEntreprise().getId().equals(user.getId())) {
+                    request.setAttribute("offer", offer);
+                    request.getRequestDispatcher("/views/entreprise/offer_edit.jsp").forward(request, response);
+                } else {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=access_denied");
+                }
+
+            } else if (path.equals("/offer/candidates")) {
+                // --- LISTE DES CANDIDATS POUR UNE OFFRE ---
+                Long id = Long.parseLong(request.getParameter("id"));
+                JobOffer offer = em.find(JobOffer.class, id);
+                
+                if (offer != null && offer.getEntreprise().getId().equals(user.getId())) {
+                    // Récupérer les candidatures pour cette offre
+                    List<Application> apps = em.createQuery("SELECT a FROM Application a WHERE a.offer.id = :offerId ORDER BY a.matchingScore DESC", Application.class)
+                                               .setParameter("offerId", id)
+                                               .getResultList();
+                    
+                    request.setAttribute("offer", offer);
+                    request.setAttribute("applications", apps);
+                    request.getRequestDispatcher("/views/entreprise/candidates_list.jsp").forward(request, response);
+                } else {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard");
+                }
             }
         } finally {
             em.close();
@@ -76,11 +105,8 @@ public class EntrepriseServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) 
             throws ServletException, IOException {
         
-        // VÉRIFICATION SÉCURITÉ
-        HttpSession session = request.getSession(false);
-        User user = (session != null) ? (User) session.getAttribute("user") : null;
-
-        if (user == null || user.getRole() != Role.ENTREPRISE) {
+        User user = getAuthenticatedEntreprise(request);
+        if (user == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
@@ -89,40 +115,86 @@ public class EntrepriseServlet extends HttpServlet {
         EntityManager em = emf.createEntityManager();
 
         try {
-            // 3. TRAITEMENT DES FORMULAIRES
+            em.getTransaction().begin();
+
             if (path.equals("/offer/create")) {
-                // Création d'une nouvelle offre
-                String titre = request.getParameter("titre");
-                String description = request.getParameter("description");
-                String typeContrat = request.getParameter("typeContrat"); // CDI, CDD...
-                String lieu = request.getParameter("lieu");
-                String salaire = request.getParameter("salaire"); // Optionnel
-
-                em.getTransaction().begin();
-                
-                // On récupère l'objet Entreprise complet via l'ID de session
+                // --- CRÉATION ---
                 Entreprise entreprise = em.find(Entreprise.class, user.getId());
-                
                 JobOffer offer = new JobOffer();
-                offer.setTitre(titre);
-                offer.setDescription(description);
-                offer.setTypeContrat(typeContrat);
-                offer.setLieu(lieu);
-                offer.setSalaire(salaire);
-                offer.setEntreprise(entreprise); // Lien crucial !
-
+                populateOffer(offer, request, entreprise);
                 em.persist(offer);
                 em.getTransaction().commit();
+                response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?msg=created");
 
-                // Retour au dashboard avec message de succès
-                response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?msg=offerCreated");
+            } else if (path.equals("/offer/update")) {
+                // --- MISE À JOUR ---
+                Long id = Long.parseLong(request.getParameter("id"));
+                JobOffer offer = em.find(JobOffer.class, id);
+                MatchingService.updateOfferScores(em, offer.getId());
+                
+                if (offer != null && offer.getEntreprise().getId().equals(user.getId())) {
+                    populateOffer(offer, request, null); // null car l'entreprise ne change pas
+                    em.merge(offer);
+                    em.getTransaction().commit();
+                    
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?msg=updated");
+                } else {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=error");
+                }
+
+            } else if (path.equals("/offer/delete")) {
+                // --- SUPPRESSION SÉCURISÉE (CASCADÉE MANUELLEMENT) ---
+                try {
+                    Long id = Long.parseLong(request.getParameter("id"));
+                    JobOffer offer = em.find(JobOffer.class, id);
+                    
+                    // Vérification de sécurité : l'offre appartient bien à l'entreprise connectée
+                    if (offer != null && offer.getEntreprise().getId().equals(user.getId())) {
+                        
+                        // ÉTAPE 1 : Supprimer d'abord toutes les candidatures liées à cette offre
+                        // On utilise executeUpdate() pour une suppression de masse
+                        int deletedApps = em.createQuery("DELETE FROM Application a WHERE a.offer.id = :offerId")
+                                            .setParameter("offerId", id)
+                                            .executeUpdate();
+                        
+                        System.out.println("Nettoyage : " + deletedApps + " candidatures supprimées pour l'offre " + id);
+
+                        // ÉTAPE 2 : Supprimer l'offre elle-même (maintenant qu'elle est "libre")
+                        em.remove(offer);
+                        
+                        em.getTransaction().commit();
+                        response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?msg=deleted");
+                    } else {
+                        // Tentative de suppression d'une offre qui ne vous appartient pas
+                        response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=unauthorized");
+                    }
+                } catch (NumberFormatException e) {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=invalid_id");
+                }
+            } else {
+                    response.sendRedirect(request.getContextPath() + "/entreprise/dashboard?error=error");
             }
         } catch (Exception e) {
             if (em.getTransaction().isActive()) em.getTransaction().rollback();
             e.printStackTrace();
-            throw new ServletException("Erreur lors de la création de l'offre", e);
+            throw new ServletException("Erreur traitement offre", e);
         } finally {
             em.close();
         }
+    }
+
+    // Helper pour remplir l'objet
+    private void populateOffer(JobOffer offer, HttpServletRequest request, Entreprise entreprise) {
+        offer.setTitre(request.getParameter("titre"));
+        offer.setDescription(request.getParameter("description"));
+        offer.setTypeContrat(request.getParameter("typeContrat"));
+        offer.setLieu(request.getParameter("lieu"));
+        offer.setSalaire(request.getParameter("salaire"));
+        String skillsStr = request.getParameter("skills");
+        if (skillsStr != null && !skillsStr.isEmpty()) {
+            List<String> skillsList = new ArrayList<>(Arrays.asList(skillsStr.split("\\s*,\\s*")));
+            offer.setRequiredSkills(skillsList);
+        }
+        if (entreprise != null) offer.setEntreprise(entreprise);
     }
 }

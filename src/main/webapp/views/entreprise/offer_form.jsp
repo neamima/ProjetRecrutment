@@ -43,6 +43,13 @@
                             <label class="form-label">Salaire (Optionnel)</label>
                             <input type="text" name="salaire" class="form-control" placeholder="ex: 45k - 55k">
                         </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Compétences (Séparées par des virgules)</label>
+                            <input type="text" name="skills" class="form-control" 
+                                   placeholder="Java, SQL, Spring Boot, React...">
+                            <div class="form-text">Ces mots-clés serviront à calculer la compatibilité des candidats avec l'offre.</div>
+                        </div>
 
                         <div class="mb-3">
                             <label class="form-label">Description du poste</label>

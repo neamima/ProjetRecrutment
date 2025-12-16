@@ -46,13 +46,25 @@
                         </c:if>
                     </div>
                     <div class="card-footer bg-white border-top-0">
-					    <form action="${pageContext.request.contextPath}/application/apply" method="post">
-					        <input type="hidden" name="offerId" value="${offer.id}">
-					        <button type="submit" class="btn btn-outline-primary w-100" 
-					                onclick="return confirm('Voulez-vous vraiment postuler à cette offre ?');">
-					            Postuler maintenant
-					        </button>
-					    </form>
+					    <c:choose>
+					        
+					        <c:when test="${appliedOfferIds.contains(offer.id)}">
+					            <button class="btn btn-secondary w-100" disabled>
+					                <i class="bi bi-check-circle"></i> Déjà postulé
+					            </button>
+					        </c:when>
+					
+					        <c:otherwise>
+					            <form action="${pageContext.request.contextPath}/application/apply" method="post">
+					                <input type="hidden" name="offerId" value="${offer.id}">
+					                <button type="submit" class="btn btn-outline-primary w-100" 
+					                        onclick="return confirm('Voulez-vous vraiment postuler à cette offre ?');">
+					                    Postuler maintenant
+					                </button>
+					            </form>
+					        </c:otherwise>
+					        
+					    </c:choose>
 					</div>
                 </div>
             </div>
