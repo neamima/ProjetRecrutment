@@ -46,13 +46,19 @@ public class AdminServlet extends HttpServlet {
                 
                 // Liste des Entreprises
                 List<Entreprise> entreprises = em.createQuery("SELECT e FROM Entreprise e", Entreprise.class).getResultList();
+                List<JobOffer> offers = em.createQuery("SELECT j FROM JobOffer j", JobOffer.class).getResultList();
+                List<Application> applications = em.createQuery("SELECT a FROM Application a ORDER BY a.dateCandidature DESC", Application.class).getResultList();
 
                 // Statistiques simples
                 request.setAttribute("nbCandidates", candidates.size());
                 request.setAttribute("nbEntreprises", entreprises.size());
+                request.setAttribute("nbOffers", offers.size()); // Nouveau
+                request.setAttribute("nbApps", applications.size());
                 
                 request.setAttribute("candidates", candidates);
                 request.setAttribute("entreprises", entreprises);
+                request.setAttribute("offers", offers);         // Nouveau
+                request.setAttribute("applications", applications);
 
                 request.getRequestDispatcher("/views/admin/dashboard.jsp").forward(request, response);
             }
@@ -78,11 +84,12 @@ public class AdminServlet extends HttpServlet {
         EntityManager em = emf.createEntityManager();
 
         try {
+        	em.getTransaction().begin();
             if (path.equals("/user/delete")) {
                 // --- SUPPRESSION D'UN UTILISATEUR ---
                 Long userId = Long.parseLong(request.getParameter("id"));
                 
-                em.getTransaction().begin();
+                
                 User userToDelete = em.find(User.class, userId);
 
                 if (userToDelete != null) {
@@ -92,6 +99,9 @@ public class AdminServlet extends HttpServlet {
                     
                     if (userToDelete.getRole() == Role.CANDIDATE) {
                         // Supprimer les candidatures associées avant de supprimer le user
+                    	
+                    	em.createQuery("DELETE FROM Notification n WHERE n.recipient.id = :id")
+                        .setParameter("id", userId).executeUpdate();
                         em.createQuery("DELETE FROM Application a WHERE a.candidate.id = :id")
                           .setParameter("id", userId).executeUpdate();
                     } else if (userToDelete.getRole() == Role.ENTREPRISE) {
@@ -105,7 +115,8 @@ public class AdminServlet extends HttpServlet {
                     		.setParameter("id", offer.getId()).executeUpdate();
                     		em.remove(offer);
                     	}
-                
+                    	em.createQuery("DELETE FROM Notification n WHERE n.recipient.id = :id")
+                        .setParameter("id", userId).executeUpdate();
                     }
 
                     em.remove(userToDelete);
@@ -114,11 +125,34 @@ public class AdminServlet extends HttpServlet {
                 } else {
                     response.sendRedirect(request.getContextPath() + "/admin/dashboard?error=notfound");
                 }
+            } else if (path.equals("/offer/delete")) {
+                // --- SUPPRESSION D'UNE OFFRE (MODÉRATION) ---
+                Long id = Long.parseLong(request.getParameter("id"));
+                JobOffer offer = em.find(JobOffer.class, id);
+                if (offer != null) {
+                    // Nettoyage des candidatures liées avant suppression
+                    em.createQuery("DELETE FROM Application a WHERE a.offer.id = :id")
+                      .setParameter("id", id).executeUpdate();
+                    em.remove(offer);
+                }
+                em.getTransaction().commit();
+                response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=action_done");
+                
+            } else if (path.equals("/application/delete")) {
+                // --- SUPPRESSION D'UNE CANDIDATURE ---
+                Long id = Long.parseLong(request.getParameter("id"));
+                Application app = em.find(Application.class, id);
+                if (app != null) {
+                    em.remove(app);
+                }
+                em.getTransaction().commit();
+                response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=action_done");
             } else if (path.equals("/user/activate")) {
                 // --- ACTIVATION D'UN COMPTE ---
+            	System.out.println("-----------------");
                 Long userId = Long.parseLong(request.getParameter("id"));
                 
-                em.getTransaction().begin();
+                //em.getTransaction().begin();
                 User userToActivate = em.find(User.class, userId);
                 
                 if (userToActivate != null) {
@@ -136,6 +170,7 @@ public class AdminServlet extends HttpServlet {
                         // Appel du service
                         EmailService.sendActivationEmail(userToActivate.getEmail(), name);
                     }).start();
+                    
                     em.getTransaction().commit();
                     response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=activated");
                 } else {
