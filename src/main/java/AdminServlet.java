@@ -138,7 +138,21 @@ public class AdminServlet extends HttpServlet {
                 em.getTransaction().commit();
                 response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=action_done");
                 
-            } else if (path.equals("/application/delete")) {
+            } else if (path.equals("/application/devoile")) {
+            	Long id = Long.parseLong(request.getParameter("id"));
+                Application app = em.find(Application.class, id);
+                app.setIsVisible(true);
+                em.merge(app);
+                em.getTransaction().commit();
+                response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=action_done");
+            } else if (path.equals("/application/cache")) {
+            	Long id = Long.parseLong(request.getParameter("id"));
+                Application app = em.find(Application.class, id);
+                app.setIsVisible(false);
+                em.merge(app);
+                em.getTransaction().commit();
+                response.sendRedirect(request.getContextPath() + "/admin/dashboard?msg=action_done");
+            }else if (path.equals("/application/delete")) {
                 // --- SUPPRESSION D'UNE CANDIDATURE ---
                 Long id = Long.parseLong(request.getParameter("id"));
                 Application app = em.find(Application.class, id);

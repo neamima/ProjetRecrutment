@@ -36,8 +36,13 @@
                             <span class="badge bg-success">${offer.typeContrat}</span>
                         </div>
                         <h6 class="card-subtitle mb-2 text-muted">
-                            ${offer.entreprise.nomEntreprise} - ${offer.lieu}
-                        </h6>
+						    <i class="bi bi-building"></i> 
+						    Entreprise Confidentielle
+						    <span class="mx-1">•</span>
+						    <small>${offer.entreprise.secteurActivite}</small> 
+						    <span class="mx-1">•</span>
+						    ${offer.lieu}
+						</h6>
                         <p class="card-text mt-3">
                             ${offer.description}
                         </p>

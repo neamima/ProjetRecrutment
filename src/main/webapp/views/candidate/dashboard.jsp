@@ -126,7 +126,36 @@
 					        <a href="${pageContext.request.contextPath}/candidate/profile" class="btn btn-sm btn-outline-primary">Ajouter un CV</a>
 					    </c:if>
 					</div>
-                    
+					
+					<div class="p-3 bg-light rounded">
+                        </div>
+
+                    <h5 class="text-muted border-bottom pb-2 mt-4">Mes Documents Complémentaires</h5>
+                    <div class="list-group mb-3">
+                        <c:forEach items="${candidate.documents}" var="doc">
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>
+                                    <i class="bi bi-file-earmark-text"></i> ${doc.fileName}
+                                </span>
+                                <a href="${pageContext.request.contextPath}/candidate/downloadDoc?id=${doc.id}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>
+                        </c:forEach>
+                        <c:if test="${empty candidate.documents}">
+                            <p class="text-muted small">Aucun document supplémentaire (Diplômes, Lettres...). <a href="${pageContext.request.contextPath}/candidate/profile">En ajouter ?</a></p>
+                        </c:if>
+                    </div>
+                    <div class="card bg-light">
+					    <div class="card-body">
+					        <h6>Ajouter un document</h6>
+					        <form action="${pageContext.request.contextPath}/candidate/document/add" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+					            <input type="file" name="newDocument" class="form-control" required>
+					            <button type="submit" class="btn btn-primary">Ajouter</button>
+					        </form>
+					    </div>
+					</div>
+                    <hr class="my-4">
                 	<div class="text-end">
                         <a href="${pageContext.request.contextPath}/candidate/profile" class="btn btn-outline-primary">Mettre à jour mon profil</a>
                     </div>

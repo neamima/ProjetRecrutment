@@ -2,8 +2,8 @@ import jakarta.mail.*;
 import jakarta.mail.internet.*;
 import java.util.Properties;
 
-public class EmailService {
 
+public class EmailService {
     // Configuration SMTP (Exemple pour Gmail)
     private static final String SMTP_HOST = "smtp.gmail.com";
     private static final String SMTP_PORT = "587";

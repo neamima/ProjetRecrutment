@@ -58,59 +58,9 @@
                         </div>
                     </form>
                 </div>
-                <hr class="my-5">
-
-				<div class="card shadow-sm mb-5">
-				    <div class="card-header bg-secondary text-white">
-				        <h5 class="mb-0">Mes Diplômes & Certifications</h5>
-				    </div>
-				    <div class="card-body">
-				        
-				        <div class="mb-4">
-				            <h6>Documents enregistrés (${candidate.documents.size()} / 5) :</h6>
-				            <ul class="list-group">
-				                <c:forEach items="${candidate.documents}" var="doc">
-				                    <li class="list-group-item d-flex justify-content-between align-items-center">
-				                        <span>
-				                            <i class="bi bi-file-earmark-text"></i> ${doc.fileName}
-				                        </span>
-				                        <div>
-				                            <a href="${pageContext.request.contextPath}/candidate/document/download?id=${doc.id}" target="_blank" class="btn btn-sm btn-outline-primary">Voir</a>
-				                            
-				                            <form action="${pageContext.request.contextPath}/candidate/document/delete" method="post" style="display:inline;">
-				                                <input type="hidden" name="docId" value="${doc.id}">
-				                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer ce document ?');">
-				                                    <i class="bi bi-trash"></i>
-				                                </button>
-				                            </form>
-				                        </div>
-				                    </li>
-				                </c:forEach>
-				                <c:if test="${empty candidate.documents}">
-				                    <li class="list-group-item text-muted">Aucun document supplémentaire.</li>
-				                </c:if>
-				            </ul>
-				        </div>
-				
-				        <c:if test="${candidate.documents.size() < 5}">
-				            <form action="${pageContext.request.contextPath}/candidate/document/add" method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
-				                <div class="col-auto">
-				                    <label class="col-form-label">Ajouter un fichier :</label>
-				                </div>
-				                <div class="col-auto">
-				                    <input type="file" name="docFile" class="form-control" required>
-				                </div>
-				                <div class="col-auto">
-				                    <button type="submit" class="btn btn-success">Uploader</button>
-				                </div>
-				            </form>
-				        </c:if>
-				        <c:if test="${candidate.documents.size() >= 5}">
-				            <div class="alert alert-warning">Vous avez atteint la limite de 5 documents. Supprimez-en un pour en ajouter un nouveau.</div>
-				        </c:if>
-				    </div>
-				</div>
+                
             </div>
+            
         </div>
     </div>
 </div>

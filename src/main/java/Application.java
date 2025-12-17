@@ -24,10 +24,13 @@ public class Application {
     
     private LocalDateTime dateCandidature;
     
+    private boolean isVisible;
+    
     @PrePersist
     protected void onCreate() {
         dateCandidature = LocalDateTime.now();
         if (status == null) status = "PENDING";
+        isVisible = false;
     }
 
     // Getters et Setters
@@ -46,5 +49,11 @@ public class Application {
     }
     public LocalDateTime getDateCandidature() {
     	return dateCandidature;
+    }
+    public void setIsVisible(boolean isVisible) {
+    	this.isVisible = isVisible;
+    }
+    public boolean getIsVisible() {
+    	return isVisible;
     }
 }

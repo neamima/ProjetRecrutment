@@ -46,94 +46,88 @@ public class CandidateServlet extends HttpServlet {
         EntityManager em = emf.createEntityManager();
 
         try {
-            
-
-            // --- NOUVELLE FONCTIONNALITÉ : TÉLÉCHARGER LE CV ---
+            // --- 1. TÉLÉCHARGEMENT DU CV PRINCIPAL ---
             if ("/downloadCV".equals(path)) {
+                // ... (Votre code existant pour le CV, pas de changement ici) ...
+                // Je le remets pour le contexte
                 Long targetId = null;
-
-                // Cas A : Une Entreprise regarde le CV d'un candidat (via ?id=...)
                 String idParam = request.getParameter("id");
+                
                 if (idParam != null && user.getRole() == Role.ENTREPRISE) {
                     targetId = Long.parseLong(idParam);
-                }
-                // Cas B : Le Candidat regarde son propre CV
-                else if (user.getRole() == Role.CANDIDATE) {
+                } else if (user.getRole() == Role.CANDIDATE) {
                     targetId = user.getId();
                 }
 
                 if (targetId != null) {
                     Candidate targetCandidate = em.find(Candidate.class, targetId);
-                    
                     if (targetCandidate != null && targetCandidate.getCvData() != null) {
-                         // On force le téléchargement/affichage du PDF
                          response.setContentType("application/pdf");
-                         // "inline" permet d'afficher dans le navigateur. Mettez "attachment" pour forcer le téléchargement.
                          response.setHeader("Content-Disposition", "inline; filename=\"" + targetCandidate.getCvFileName() + "\"");
                          response.getOutputStream().write(targetCandidate.getCvData());
                     } else {
-                         response.getWriter().println("Aucun CV trouvé pour ce candidat.");
+                         response.getWriter().println("Aucun CV trouvé.");
                     }
                 } else {
-                    // Accès interdit (ex: un candidat qui essaie de voir le CV d'un autre)
                     response.sendRedirect(request.getContextPath() + "/login");
                 }
-                return; // IMPORTANT : On arrête l'exécution ici pour ne pas charger les vues JSP
-            }  else if ("/document/download".equals(path)) {
-                // --- TÉLÉCHARGER UN DOCUMENT SUPPLÉMENTAIRE ---
+                return; 
+            }  
+            // --- 2. TÉLÉCHARGER UN DOCUMENT SUPPLÉMENTAIRE (CORRECTION ICI) ---
+            // On remplace "/document/download" par "/downloadDoc" pour correspondre aux JSPs
+            else if ("/downloadDoc".equals(path)) {
                 Long docId = Long.parseLong(request.getParameter("id"));
                 CandidateDocument doc = em.find(CandidateDocument.class, docId);
 
                 if (doc != null) {
-                    // SÉCURITÉ : Qui a le droit de voir ce document ?
-                    // 1. Le candidat propriétaire
+                    // SÉCURITÉ : Le propriétaire OU un recruteur/admin
                     boolean isOwner = (user.getRole() == Role.CANDIDATE && doc.getCandidate().getId().equals(user.getId()));
-                    // 2. N'importe quel Recruteur ou Admin
                     boolean isRecruiter = (user.getRole() == Role.ENTREPRISE || user.getRole() == Role.ADMIN);
 
                     if (isOwner || isRecruiter) {
-                        response.setContentType("application/pdf"); // Ou détectez le mime type si vous voulez
+                        // On définit le type mime générique ou pdf
+                        response.setContentType("application/pdf"); 
                         response.setHeader("Content-Disposition", "inline; filename=\"" + doc.getFileName() + "\"");
                         response.getOutputStream().write(doc.getFileData());
-                        return; // Stop
+                        return; // Stop, on a envoyé le fichier
                     }
                 }
                 response.getWriter().println("Accès refusé ou fichier introuvable.");
                 return;
             }
-            // ---------------------------------------------------
 
+            // --- 3. SÉCURITÉ GLOBALE (Si ce n'est pas un téléchargement) ---
+            // Seuls les candidats peuvent voir le dashboard/profile
             if (user.getRole() != Role.CANDIDATE) {
                 response.sendRedirect(request.getContextPath() + "/login");
                 return;
             }
-            Candidate candidate = em.find(Candidate.class, user.getId());
-            request.setAttribute("candidate", candidate);
 
-            if (path == null || path.equals("/dashboard")) {
-            	List<Application> myApplications = em.createQuery(
-            	        "SELECT a FROM Application a WHERE a.candidate.id = :id ORDER BY a.dateCandidature DESC", Application.class)
-            	        .setParameter("id", user.getId())
-            	        .getResultList();
-            	List<Notification> notifications = em.createQuery(
-            		    "SELECT n FROM Notification n WHERE n.recipient.id = :id ORDER BY n.dateCreation DESC", Notification.class)
-            		    .setParameter("id", user.getId())
-            		    .getResultList();   
-            	request.setAttribute("myApplications", myApplications);
-            	request.setAttribute("notifications", notifications);
-                request.getRequestDispatcher("/views/candidate/dashboard.jsp").forward(request, response);
-            } else if (path.equals("/profile")) {
-                request.getRequestDispatcher("/views/candidate/profile.jsp").forward(request, response);
-            } else if (path.equals("/offers")) {
-                List<JobOffer> offers = em.createQuery("SELECT j FROM JobOffer j", JobOffer.class).getResultList();
-                List<Long> appliedOfferIds = em.createQuery(
-                        "SELECT a.offer.id FROM Application a WHERE a.candidate.id = :candidateId", Long.class)
-                        .setParameter("candidateId", user.getId())
-                        .getResultList();
-                request.setAttribute("offers", offers);
-                request.setAttribute("appliedOfferIds", appliedOfferIds);
-                request.getRequestDispatcher("/views/candidate/offers_list.jsp").forward(request, response);
-            }
+            // ... (Le reste de votre code doGet pour le dashboard/profile reste inchangé) ...
+             Candidate candidate = em.find(Candidate.class, user.getId());
+             List<CandidateDocument> docs = candidate.getDocuments();
+             request.setAttribute("candidate", candidate);
+             request.setAttribute("docs", docs);
+             // etc...
+             if (path == null || path.equals("/dashboard")) {
+                 // ... chargement dashboard ...
+                 List<Application> myApplications = em.createQuery("SELECT a FROM Application a WHERE a.candidate.id = :id ORDER BY a.dateCandidature DESC", Application.class).setParameter("id", user.getId()).getResultList();
+                 List<Notification> notifications = em.createQuery("SELECT n FROM Notification n WHERE n.recipient.id = :id ORDER BY n.dateCreation DESC", Notification.class).setParameter("id", user.getId()).getResultList();   
+                 request.setAttribute("myApplications", myApplications);
+                 request.setAttribute("notifications", notifications);
+                 request.getRequestDispatcher("/views/candidate/dashboard.jsp").forward(request, response);
+             } else if (path.equals("/profile")) {
+            	 
+                 request.getRequestDispatcher("/views/candidate/profile.jsp").forward(request, response);
+             } else if (path.equals("/offers")) {
+                 // ... code offers ...
+                 List<JobOffer> offers = em.createQuery("SELECT j FROM JobOffer j", JobOffer.class).getResultList();
+                 List<Long> appliedOfferIds = em.createQuery("SELECT a.offer.id FROM Application a WHERE a.candidate.id = :candidateId", Long.class).setParameter("candidateId", user.getId()).getResultList();
+                 request.setAttribute("offers", offers);
+                 request.setAttribute("appliedOfferIds", appliedOfferIds);
+                 request.getRequestDispatcher("/views/candidate/offers_list.jsp").forward(request, response);
+             }
+
         } finally {
             em.close();
         }
@@ -197,7 +191,7 @@ public class CandidateServlet extends HttpServlet {
                 if (candidate.getDocuments().size() >= 5) {
                     response.sendRedirect(request.getContextPath() + "/candidate/profile?error=max_limit");
                 } else {
-                    Part filePart = request.getPart("docFile");
+                    Part filePart = request.getPart("newDocument");
                     if (filePart != null && filePart.getSize() > 0) {
                         try (InputStream inputStream = filePart.getInputStream()) {
                             byte[] fileBytes = inputStream.readAllBytes();
@@ -208,10 +202,10 @@ public class CandidateServlet extends HttpServlet {
                             
                             em.persist(doc);
                             em.getTransaction().commit();
-                            response.sendRedirect(request.getContextPath() + "/candidate/profile?msg=doc_added");
+                            response.sendRedirect(request.getContextPath() + "/candidate/dashboard?msg=doc_added");
                         }
                     } else {
-                        response.sendRedirect(request.getContextPath() + "/candidate/profile?error=no_file");
+                        response.sendRedirect(request.getContextPath() + "/candidate/dashboard?error=no_file");
                     }
                 }
                 if (em.getTransaction().isActive()) em.getTransaction().commit();
@@ -227,6 +221,7 @@ public class CandidateServlet extends HttpServlet {
                     Candidate candidate = doc.getCandidate();
                     candidate.removeDocument(doc); // Important pour JPA
                     em.remove(doc);
+                    em.merge(candidate);
                     em.getTransaction().commit();
                 }
                 response.sendRedirect(request.getContextPath() + "/candidate/profile?msg=doc_deleted");

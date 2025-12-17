@@ -12,6 +12,8 @@
         <class>Entreprise</class>
         <class>JobOffer</class>
         <class>Application</class>
+        <class>Notification</class>
+        <class>CandidateDocument</class>
 
         <properties>
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>

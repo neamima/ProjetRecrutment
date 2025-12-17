@@ -287,13 +287,35 @@
 	                                    </c:choose>
 	                                </td>
 	                                <td>
-	                                    <form action="${pageContext.request.contextPath}/admin/application/delete" method="post"
-	                                          onsubmit="return confirm('Supprimer cette candidature ?');">
-	                                        <input type="hidden" name="id" value="${app.id}">
-	                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-	                                            <i class="bi bi-trash"></i>
-	                                        </button>
-	                                    </form>
+		                                <div class="d-flex gap-2">
+		                                <c:choose>
+		                                	<c:when test="${!app.isVisible}">
+						                        <form action="${pageContext.request.contextPath}/admin/application/devoile" method="post">
+						                            <input type="hidden" name="id" value="${app.id}">
+						                            <input type="hidden" name="status" value="ACCEPTED">
+						                            <button type="submit" class="btn btn-sm btn-success" title="Dévoiler et Accepter">
+						                                <i class="bi bi-eye">Dévoiler</i>
+						                            </button>
+						                        </form>
+						                    </c:when>
+						                    <c:otherwise>
+						                    	<form action="${pageContext.request.contextPath}/admin/application/cache" method="post">
+						                            <input type="hidden" name="id" value="${app.id}">
+						                            <input type="hidden" name="status" value="ACCEPTED">
+						                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Cacher">
+													    <i class="bi bi-eye-slash"> Cacher</i>
+													</button>
+						                        </form>
+						                    </c:otherwise>
+					                    </c:choose>
+		                                    <form action="${pageContext.request.contextPath}/admin/application/delete" method="post"
+		                                          onsubmit="return confirm('Supprimer cette candidature ?');">
+		                                        <input type="hidden" name="id" value="${app.id}">
+		                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+		                                            <i class="bi bi-trash"></i>
+		                                        </button>
+		                                    </form>
+		                                </div> 
 	                                </td>
 	                            </tr>
 	                        </c:forEach>
