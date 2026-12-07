@@ -1,14 +1,16 @@
 import jakarta.mail.*;
 import jakarta.mail.internet.*;
 import java.util.Properties;
+import io.github.cdimascio.dotenv.Dotenv;
 
 
 public class EmailService {
     // Configuration SMTP (Exemple pour Gmail)
     private static final String SMTP_HOST = "smtp.gmail.com";
     private static final String SMTP_PORT = "587";
-    private static final String USERNAME = "projetjavaeerecrutment@gmail.com"; // REMPLACEZ ICI
-    private static final String PASSWORD = "efwf ttxr sube difz"; // REMPLACEZ ICI
+    private static final Dotenv DOTENV = Dotenv.configure().ignoreIfMissing().load();
+    private static final String USERNAME = DOTENV.get("SMTP_USERNAME", "");
+    private static final String PASSWORD = DOTENV.get("SMTP_PASSWORD", "");
 
     public static void sendActivationEmail(String recipientEmail, String userName) {
         
